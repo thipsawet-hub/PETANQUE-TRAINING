@@ -3,12 +3,19 @@ import {
   Camera,
   Image as ImageIcon,
   LayoutGrid,
-  Loader2,
+  Pause,
+  Play,
   Settings2,
   Square,
   Volume2,
 } from 'lucide-react';
-import { useStationAudio } from './utils/stationNarration';
+import {
+  buildResultNarrationScript,
+  buildTechniqueNarrationScript,
+  buildTipsNarrationScript,
+  SPEECH_RATES,
+  useStationSpeech,
+} from './utils/stationNarration';
 import * as THREE from 'three';
 import {
   CAMERA_PRESETS,
@@ -390,12 +397,70 @@ export default function App() {
   const currentSpecs = instructorOverrides.stationSpecs[station.id];
 
   const {
-    isLoading: isAudioLoading,
-    isPlaying: isAudioPlaying,
-    error: audioError,
-    togglePlay: toggleStationAudio,
-    clearError: clearAudioError,
-  } = useStationAudio(station, activeStage);
+    status: speechStatus,
+    activeTopic: activeSpeechTopic,
+    rate: speechRate,
+    error: speechError,
+    availableThaiVoiceName,
+    speak,
+    toggleStationPlay,
+    pause: pauseSpeech,
+    resume: resumeSpeech,
+    stop: stopSpeech,
+    changeRate: changeSpeechRate,
+    clearError: clearSpeechError,
+  } = useStationSpeech(station, activeStage);
+
+  const handleHeaderSpeechToggle = useCallback(() => {
+    if (speechStatus === 'playing') {
+      pauseSpeech();
+      return;
+    }
+    if (speechStatus === 'paused') {
+      resumeSpeech();
+      return;
+    }
+    toggleStationPlay();
+  }, [pauseSpeech, resumeSpeech, speechStatus, toggleStationPlay]);
+
+  const handleSpeakTechnique = useCallback(() => {
+    if (speechStatus !== 'idle' && activeSpeechTopic === 'technique') {
+      stopSpeech();
+      return;
+    }
+    void speak(buildTechniqueNarrationScript(station), 'technique');
+  }, [activeSpeechTopic, speak, speechStatus, station, stopSpeech]);
+
+  const handleSpeakTips = useCallback(() => {
+    if (speechStatus !== 'idle' && activeSpeechTopic === 'tips') {
+      stopSpeech();
+      return;
+    }
+    void speak(buildTipsNarrationScript(station), 'tips');
+  }, [activeSpeechTopic, speak, speechStatus, station, stopSpeech]);
+
+  const handleSpeakResult = useCallback(() => {
+    if (!lastResult) return;
+    if (speechStatus !== 'idle' && activeSpeechTopic === 'result') {
+      stopSpeech();
+      return;
+    }
+    void speak(buildResultNarrationScript(lastResult), 'result');
+  }, [activeSpeechTopic, lastResult, speak, speechStatus, stopSpeech]);
+
+  const handleCloseResultModal = useCallback(() => {
+    if (activeSpeechTopic === 'result') {
+      stopSpeech();
+    }
+    setLastResult(null);
+  }, [activeSpeechTopic, stopSpeech]);
+
+  const handleRetryFromResultModal = useCallback(() => {
+    if (activeSpeechTopic === 'result') {
+      stopSpeech();
+    }
+    handleReset();
+  }, [activeSpeechTopic, handleReset, stopSpeech]);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-[#111315]">
@@ -457,34 +522,69 @@ export default function App() {
             {station.title}
           </div>
 
-          {/* Thai Voice Narration Button */}
-          <button
-            type="button"
-            onClick={toggleStationAudio}
-            title="ฟังคำอธิบายฐานฝึกเป็นเสียงภาษาไทย"
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap ${
-              isAudioPlaying
-                ? 'bg-yellow-400 text-slate-950 border-yellow-300'
-                : isAudioLoading
-                  ? 'bg-yellow-400/20 text-yellow-300 border-yellow-400/70'
-                  : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border-yellow-400/70'
-            }`}
-          >
-            {isAudioLoading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : isAudioPlaying ? (
-              <Square className="w-3 h-3 fill-current" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5" />
+          {/* Thai Web Speech API Voice Narration Controls */}
+          <div className="flex items-center gap-1 bg-black/45 border border-yellow-400/50 rounded-lg p-0.5">
+            <button
+              type="button"
+              onClick={handleHeaderSpeechToggle}
+              title={
+                availableThaiVoiceName
+                  ? `เสียงภาษาไทย: ${availableThaiVoiceName}`
+                  : 'ฟังคำอธิบายฐานฝึกเป็นเสียงภาษาไทย (Web Speech API)'
+              }
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                speechStatus === 'playing'
+                  ? 'bg-yellow-400 text-slate-950'
+                  : speechStatus === 'paused'
+                    ? 'bg-amber-400/25 text-yellow-200'
+                    : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300'
+              }`}
+            >
+              {speechStatus === 'playing' ? (
+                <>
+                  <Pause className="w-3.5 h-3.5 fill-current" />
+                  <span>หยุดชั่วคราว</span>
+                </>
+              ) : speechStatus === 'paused' ? (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>เล่นต่อ</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>ฟังคำอธิบาย</span>
+                </>
+              )}
+            </button>
+
+            {speechStatus !== 'idle' && (
+              <button
+                type="button"
+                onClick={stopSpeech}
+                title="หยุดเสียงบรรยาย"
+                aria-label="หยุดเสียงบรรยาย"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Square className="w-3 h-3 fill-current" />
+                <span className="hidden sm:inline">หยุด</span>
+              </button>
             )}
-            <span>
-              {isAudioLoading
-                ? 'กำลังสร้างเสียง...'
-                : isAudioPlaying
-                  ? 'หยุดเสียง'
-                  : 'ฟังคำอธิบาย'}
-            </span>
-          </button>
+
+            <select
+              aria-label="ความเร็วเสียงบรรยาย"
+              title="ความเร็วในการอ่านเสียงภาษาไทย"
+              value={speechRate}
+              onChange={(e) => changeSpeechRate(Number(e.target.value))}
+              className="bg-transparent text-[11px] font-mono-tabular text-yellow-300 font-semibold px-1.5 py-1 outline-none cursor-pointer"
+            >
+              {SPEECH_RATES.map((r) => (
+                <option key={r} value={r} className="bg-[#181a1e] text-white">
+                  {r}x
+                </option>
+              ))}
+            </select>
+          </div>
 
           {/* Camera Preset Switcher */}
           <div className="flex items-center gap-1 bg-black/45 border border-white/15 rounded-lg px-2 py-1">
@@ -542,17 +642,17 @@ export default function App() {
         </div>
       </header>
 
-      {/* Audio Error Notification if TTS fails */}
-      {audioError && (
+      {/* Speech Notification if browser lacks Thai voice or Web Speech support */}
+      {speechError && (
         <div
           role="alert"
-          className="fixed top-14 left-1/2 -translate-x-1/2 z-30 bg-[rgba(24,26,30,0.96)] border border-rose-500/80 text-rose-200 px-3.5 py-2 rounded-xl text-xs flex items-center gap-2 shadow-xl"
+          className="fixed top-14 left-1/2 -translate-x-1/2 z-30 w-[min(640px,92vw)] bg-[rgba(24,26,30,0.96)] border border-rose-500/80 text-rose-100 px-3.5 py-2.5 rounded-xl text-xs flex items-start justify-between gap-3 shadow-xl leading-relaxed"
         >
-          <span>{audioError}</span>
+          <span>{speechError}</span>
           <button
             type="button"
-            onClick={clearAudioError}
-            className="text-slate-300 hover:text-white underline cursor-pointer"
+            onClick={clearSpeechError}
+            className="text-yellow-300 hover:text-white underline cursor-pointer shrink-0 font-semibold"
           >
             ปิด
           </button>
@@ -567,6 +667,10 @@ export default function App() {
         repetitionsOverride={currentSpecs?.repetitions ?? null}
         criteriaOverride={currentSpecs?.evaluationCriteria ?? null}
         visible={showCards}
+        speechStatus={speechStatus}
+        activeSpeechTopic={activeSpeechTopic}
+        onSpeakTechnique={handleSpeakTechnique}
+        onSpeakTips={handleSpeakTips}
       />
 
       {/* Bottom Interactive Control Dock */}
@@ -587,8 +691,10 @@ export default function App() {
       {/* Post-Shot Training Result Modal */}
       <TrainingResultModal
         result={lastResult}
-        onRetry={handleReset}
-        onClose={() => setLastResult(null)}
+        onRetry={handleRetryFromResultModal}
+        onClose={handleCloseResultModal}
+        isSpeakingResult={speechStatus !== 'idle' && activeSpeechTopic === 'result'}
+        onSpeakResult={handleSpeakResult}
       />
 
       {/* Original Poster Inspection Modal */}

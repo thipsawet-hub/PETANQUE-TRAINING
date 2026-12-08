@@ -1,17 +1,21 @@
 import React from 'react';
-import { Award, CheckCircle2, RotateCcw, TriangleAlert, X } from 'lucide-react';
+import { Award, CheckCircle2, RotateCcw, Square, TriangleAlert, Volume2, X } from 'lucide-react';
 import { ShotResult } from '../sim/physics';
 
 interface TrainingResultModalProps {
   result: ShotResult | null;
   onRetry: () => void;
   onClose: () => void;
+  isSpeakingResult?: boolean;
+  onSpeakResult?: () => void;
 }
 
 export const TrainingResultModal: React.FC<TrainingResultModalProps> = ({
   result,
   onRetry,
   onClose,
+  isSpeakingResult = false,
+  onSpeakResult,
 }) => {
   if (!result) return null;
 
@@ -103,8 +107,36 @@ export const TrainingResultModal: React.FC<TrainingResultModalProps> = ({
 
       {/* Coaching Tip */}
       <div className="bg-yellow-400/10 border border-yellow-400/40 rounded-xl px-3 py-2 text-xs leading-relaxed text-slate-100">
-        <span className="font-bold text-yellow-300">คำแนะนำครั้งถัดไป: </span>
-        <span>{result.coachingTip}</span>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="font-bold text-yellow-300">คำแนะนำครั้งถัดไป: </span>
+            <span>{result.coachingTip}</span>
+          </div>
+          {onSpeakResult && (
+            <button
+              type="button"
+              onClick={onSpeakResult}
+              title="ฟังผลลัพธ์และคำแนะนำจากโค้ช"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                isSpeakingResult
+                  ? 'bg-yellow-400 text-slate-950 border-yellow-300'
+                  : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border-yellow-400/60'
+              }`}
+            >
+              {isSpeakingResult ? (
+                <>
+                  <Square className="w-2.5 h-2.5 fill-current" />
+                  <span>หยุดเสียง</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3 h-3" />
+                  <span>ฟังคำแนะนำโค้ช</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center justify-end gap-2 mt-3">

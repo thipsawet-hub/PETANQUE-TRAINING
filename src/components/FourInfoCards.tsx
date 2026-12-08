@@ -1,9 +1,11 @@
 import React from 'react';
+import { Square, Volume2 } from 'lucide-react';
 import {
   StationConfig,
   SubStageConfig,
   WAITING_FOR_INSTRUCTOR_TEXT,
 } from '../data/stations';
+import { SpeechStatus, SpeechTopic } from '../utils/stationNarration';
 import { TechniqueDiagram } from './TechniqueDiagram';
 
 interface FourInfoCardsProps {
@@ -13,6 +15,10 @@ interface FourInfoCardsProps {
   repetitionsOverride: string | null;
   criteriaOverride: string | null;
   visible: boolean;
+  speechStatus?: SpeechStatus;
+  activeSpeechTopic?: SpeechTopic | null;
+  onSpeakTechnique?: () => void;
+  onSpeakTips?: () => void;
 }
 
 const CARD_SHELL =
@@ -25,8 +31,17 @@ export const FourInfoCards: React.FC<FourInfoCardsProps> = ({
   repetitionsOverride,
   criteriaOverride,
   visible,
+  speechStatus = 'idle',
+  activeSpeechTopic = null,
+  onSpeakTechnique,
+  onSpeakTips,
 }) => {
   if (!visible) return null;
+
+  const isTechniqueSpeaking =
+    speechStatus !== 'idle' && activeSpeechTopic === 'technique';
+  const isTipsSpeaking =
+    speechStatus !== 'idle' && activeSpeechTopic === 'tips';
 
   const repetitionsText = repetitionsOverride?.trim()
     ? repetitionsOverride
@@ -68,9 +83,35 @@ export const FourInfoCards: React.FC<FourInfoCardsProps> = ({
               className={`${CARD_SHELL} max-h-[54%] overflow-y-auto academy-scroll`}
               aria-label="Card 2 Technique and Trajectory"
             >
-              <h2 className="font-display text-sm xl:text-base font-bold text-yellow-400 mb-1 leading-snug">
-                {station.techniqueTitle}
-              </h2>
+              <div className="flex items-start justify-between gap-2 mb-1">
+                <h2 className="font-display text-sm xl:text-base font-bold text-yellow-400 leading-snug">
+                  {station.techniqueTitle}
+                </h2>
+                {onSpeakTechnique && (
+                  <button
+                    type="button"
+                    onClick={onSpeakTechnique}
+                    title="ฟังเทคนิคการโยนลูกเปตอง"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                      isTechniqueSpeaking
+                        ? 'bg-yellow-400 text-slate-950 border-yellow-300'
+                        : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border-yellow-400/60'
+                    }`}
+                  >
+                    {isTechniqueSpeaking ? (
+                      <>
+                        <Square className="w-2.5 h-2.5 fill-current" />
+                        <span>หยุด</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-3 h-3" />
+                        <span>ฟังเทคนิค</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
               <TechniqueDiagram type={station.techniqueDiagram} />
               <ul className="space-y-1.5 text-xs xl:text-[13px] leading-relaxed text-slate-100 mt-1.5">
                 {station.techniqueBullets.map((item, idx) => (
@@ -135,9 +176,35 @@ export const FourInfoCards: React.FC<FourInfoCardsProps> = ({
               className={`${CARD_SHELL} max-h-[49%] overflow-y-auto academy-scroll`}
               aria-label="Card 4 Training Tips"
             >
-              <h2 className="font-display text-sm xl:text-base font-bold text-yellow-400 mb-2 leading-snug">
-                {station.tipsTitle}
-              </h2>
+              <div className="flex items-start justify-between gap-2 mb-2">
+                <h2 className="font-display text-sm xl:text-base font-bold text-yellow-400 leading-snug">
+                  {station.tipsTitle}
+                </h2>
+                {onSpeakTips && (
+                  <button
+                    type="button"
+                    onClick={onSpeakTips}
+                    title="ฟังคำแนะนำจากโค้ช"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                      isTipsSpeaking
+                        ? 'bg-yellow-400 text-slate-950 border-yellow-300'
+                        : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border-yellow-400/60'
+                    }`}
+                  >
+                    {isTipsSpeaking ? (
+                      <>
+                        <Square className="w-2.5 h-2.5 fill-current" />
+                        <span>หยุด</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="w-3 h-3" />
+                        <span>ฟังเคล็ดลับโค้ช</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
               <div className="space-y-2.5">
                 {station.tipsBlocks.map((block, idx) => (
                   <div key={idx} className="space-y-1">
@@ -205,9 +272,34 @@ export const FourInfoCards: React.FC<FourInfoCardsProps> = ({
           </div>
 
           <div className={CARD_SHELL}>
-            <h2 className="font-display text-xs font-bold text-yellow-400 mb-1">
-              2. {station.techniqueTitle}
-            </h2>
+            <div className="flex items-start justify-between gap-2 mb-1">
+              <h2 className="font-display text-xs font-bold text-yellow-400">
+                2. {station.techniqueTitle}
+              </h2>
+              {onSpeakTechnique && (
+                <button
+                  type="button"
+                  onClick={onSpeakTechnique}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                    isTechniqueSpeaking
+                      ? 'bg-yellow-400 text-slate-950 border-yellow-300'
+                      : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border-yellow-400/60'
+                  }`}
+                >
+                  {isTechniqueSpeaking ? (
+                    <>
+                      <Square className="w-2.5 h-2.5 fill-current" />
+                      <span>หยุด</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3 h-3" />
+                      <span>ฟังเทคนิค</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
             <TechniqueDiagram type={station.techniqueDiagram} />
             <ul className="space-y-1 text-[11px] text-slate-100">
               {station.techniqueBullets.map((b, i) => (
@@ -243,9 +335,34 @@ export const FourInfoCards: React.FC<FourInfoCardsProps> = ({
           </div>
 
           <div className={CARD_SHELL}>
-            <h2 className="font-display text-xs font-bold text-yellow-400 mb-1">
-              4. {station.tipsTitle}
-            </h2>
+            <div className="flex items-start justify-between gap-2 mb-1">
+              <h2 className="font-display text-xs font-bold text-yellow-400">
+                4. {station.tipsTitle}
+              </h2>
+              {onSpeakTips && (
+                <button
+                  type="button"
+                  onClick={onSpeakTips}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                    isTipsSpeaking
+                      ? 'bg-yellow-400 text-slate-950 border-yellow-300'
+                      : 'bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 border-yellow-400/60'
+                  }`}
+                >
+                  {isTipsSpeaking ? (
+                    <>
+                      <Square className="w-2.5 h-2.5 fill-current" />
+                      <span>หยุด</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="w-3 h-3" />
+                      <span>ฟังเคล็ดลับโค้ช</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
             {station.tipsBlocks.map((block, idx) => (
               <div key={idx} className="mb-1.5">
                 {block.pill && (
