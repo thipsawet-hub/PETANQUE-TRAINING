@@ -1,0 +1,6 @@
+{
+  "name": "Petanque Training Academy",
+  "description": "Interactive 3D Petanque Training Simulator featuring 10 distance-based training stations (6m–10m) with realistic biomechanics, trajectory physics, and instructor configuration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
